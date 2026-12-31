@@ -35,15 +35,30 @@
         navToggle.focus();
       }
     });
+
+    window.addEventListener(
+      'resize',
+      () => {
+        if (window.innerWidth >= 820 && navMenu.classList.contains('is-open')) {
+          closeMenu();
+        }
+      },
+      { passive: true }
+    );
   }
 
-  // Subtle header surface deepen on scroll
+  // Subtle header surface deepen + scroll progress hairline
   const header = document.querySelector('.site-header');
   if (header) {
     const syncHeader = () => {
-      header.classList.toggle('is-scrolled', window.scrollY > 36);
+      const y = window.scrollY;
+      header.classList.toggle('is-scrolled', y > 36);
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const progress = Math.min(1, Math.max(0, y / maxScroll));
+      header.style.setProperty('--scroll-progress', progress.toFixed(4));
     };
     window.addEventListener('scroll', syncHeader, { passive: true });
+    window.addEventListener('resize', syncHeader, { passive: true });
     syncHeader();
   }
 
@@ -85,21 +100,113 @@
           }
         });
       },
-      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+      { threshold: 0.1, rootMargin: '0px 0px -24px 0px' }
     );
     revealItems.forEach((el) => io.observe(el));
   } else {
     revealItems.forEach((el) => el.classList.add('is-visible'));
   }
 
-  // Prevent double submission on the contact form
+  // Sticky stacking cards: subtle depth scale & dim as subsequent cards pile on top
+  const stacks = Array.from(document.querySelectorAll('.sticky-stack'));
+  if (stacks.length > 0 && !reducedMotion) {
+    let stackTicking = false;
+
+    const updateStacks = () => {
+      stackTicking = false;
+      stacks.forEach((stack) => {
+        const items = Array.from(stack.querySelectorAll(':scope > .sticky-stack-item'));
+        if (items.length < 2) return;
+
+        const isSticky = window.getComputedStyle(items[0]).position === 'sticky';
+        if (!isSticky) {
+          items.forEach((item) => {
+            item.style.setProperty('--stack-scale', '1');
+            item.style.setProperty('--stack-dim', '0');
+          });
+          return;
+        }
+
+        const stickyTops = items.map((item) => parseFloat(window.getComputedStyle(item).top) || 0);
+        const tops = items.map((item) => item.getBoundingClientRect().top);
+        const heights = items.map((item) => item.offsetHeight);
+
+        for (let i = 0; i < items.length; i += 1) {
+          let cover = 0;
+          for (let j = i + 1; j < items.length; j += 1) {
+            const range = Math.max(220, heights[j] * 0.9);
+            const dist = tops[j] - stickyTops[j];
+            const progress = Math.min(1, Math.max(0, 1 - dist / range));
+            cover += progress;
+          }
+
+          const scale = Math.max(0.88, 1 - cover * 0.036);
+          const dim = Math.min(0.45, cover * 0.14);
+          items[i].style.setProperty('--stack-scale', scale.toFixed(4));
+          items[i].style.setProperty('--stack-dim', dim.toFixed(4));
+        }
+      });
+    };
+
+    const requestStackUpdate = () => {
+      if (!stackTicking) {
+        stackTicking = true;
+        window.requestAnimationFrame(updateStacks);
+      }
+    };
+
+    window.addEventListener('scroll', requestStackUpdate, { passive: true });
+    window.addEventListener('resize', requestStackUpdate, { passive: true });
+    updateStacks();
+  }
+
+  // Accurate smooth-scroll jumps for anchor pills targeting sticky stack cards
+  document.querySelectorAll('.page-nav a[href^="#"]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      const id = link.getAttribute('href').slice(1);
+      const target = document.getElementById(id);
+      if (!target || !target.classList.contains('sticky-stack-item')) return;
+
+      const stack = target.closest('.sticky-stack');
+      if (!stack) return;
+
+      const items = Array.from(stack.querySelectorAll(':scope > .sticky-stack-item'));
+      const idx = items.indexOf(target);
+      if (idx === -1) return;
+
+      event.preventDefault();
+      const gap = parseFloat(window.getComputedStyle(stack).rowGap) || 0;
+      const stackTop = stack.getBoundingClientRect().top + window.scrollY;
+      let flowOffset = 0;
+      for (let i = 0; i < idx; i += 1) {
+        flowOffset += items[i].offsetHeight + gap;
+      }
+      const stickyOffset = parseFloat(window.getComputedStyle(target).top) || 0;
+      window.scrollTo({
+        top: Math.max(0, stackTop + flowOffset - stickyOffset),
+        behavior: reducedMotion ? 'auto' : 'smooth',
+      });
+      history.replaceState(null, '', `#${id}`);
+    });
+  });
+
+  // Prevent double submission on the contact form (and reset if restored via bfcache)
   const inquiryForm = document.querySelector('[data-inquiry-form]');
   if (inquiryForm) {
+    const submitBtn = inquiryForm.querySelector('button[type="submit"]');
+    const defaultLabel = submitBtn ? submitBtn.textContent : '';
+
     inquiryForm.addEventListener('submit', () => {
-      const submitBtn = inquiryForm.querySelector('button[type="submit"]');
       if (submitBtn) {
         submitBtn.disabled = true;
         submitBtn.textContent = 'Sending inquiry...';
+      }
+    });
+
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = defaultLabel;
       }
     });
   }
