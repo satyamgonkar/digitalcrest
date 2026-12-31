@@ -430,10 +430,10 @@ if (canvas) {
             // Subtle breathing liquid refraction across the 3D scene
             offset += liquidFlow(uv, uTime) * uLiquidStrength;
 
-            // Scroll-velocity shear wave impulse
-            float sWave = sin(uv.y * 14.0 - uTime * 7.0) * uScrollVel;
-            offset.x += sWave * 0.012 * uLiquidStrength;
-            energy += abs(uScrollVel) * 0.45;
+            // Gentle silk scroll-velocity wave (no harsh wobble)
+            float sWave = sin(uv.y * 5.5 - uTime * 3.2) * uScrollVel;
+            offset.x += sWave * 0.0018 * uLiquidStrength;
+            energy += abs(uScrollVel) * 0.08;
 
             // Cursor fluid wake trail (swirl + radial ripple + directional drag)
             for (int i = 0; i < 6; i++) {
@@ -467,7 +467,7 @@ if (canvas) {
           vec2 sampleUv = clamp(uv + offset, vec2(0.001), vec2(0.999));
 
           // Velocity-coupled chromatic refraction split (subtle prism edge)
-          float chroma = (0.0008 + min(energy, 1.5) * 0.0042) * uLiquidStrength;
+          float chroma = (0.0005 + min(energy, 1.2) * 0.0014) * uLiquidStrength;
           vec2 chromaDir = length(offset) > 0.0001 ? normalize(offset) : vec2(1.0, 0.35);
 
           float r = texture2D(tScene, clamp(sampleUv + chromaDir * chroma, vec2(0.001), vec2(0.999))).r;
@@ -496,6 +496,7 @@ if (canvas) {
     const hitPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1.85);
     const hitPoint = new THREE.Vector3();
 
+    let maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     let targetScroll = 0;
     let smoothScroll = 0;
     let prevScrollY = window.scrollY;
@@ -503,18 +504,29 @@ if (canvas) {
     let isTabVisible = !document.hidden;
     let rafId = null;
 
+    const measureMaxScroll = () => {
+      maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    };
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(measureMaxScroll).observe(document.body);
+    }
+
     const updateScrollTarget = () => {
       const currentY = window.scrollY;
       const dy = currentY - prevScrollY;
       prevScrollY = currentY;
-      scrollVelocity = THREE.MathUtils.clamp(scrollVelocity + dy * 0.0018, -1.0, 1.0);
-
-      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      scrollVelocity = THREE.MathUtils.clamp(scrollVelocity + dy * 0.0007, -0.45, 0.45);
       targetScroll = Math.min(1, Math.max(0, currentY / maxScroll));
     };
 
     window.addEventListener('scroll', updateScrollTarget, { passive: true });
+    window.addEventListener('load', () => {
+      measureMaxScroll();
+      updateScrollTarget();
+    }, { passive: true });
+    measureMaxScroll();
     updateScrollTarget();
+    smoothScroll = targetScroll;
 
     window.addEventListener(
       'pointermove',
@@ -690,23 +702,22 @@ if (canvas) {
     const clock = new THREE.Clock();
     let prevElapsed = 0;
 
-    const renderFrame = (elapsed, useLiquid = true) => {
-      const dt = Math.min(0.05, Math.max(0, elapsed - prevElapsed));
-      prevElapsed = elapsed;
-
+    const renderFrame = (elapsed, dt, useLiquid = true) => {
       applyColorShift(elapsed);
 
       terrainUniforms.uTime.value = elapsed;
       terrainUniforms.uScroll.value = smoothScroll;
-      terrainUniforms.uPointerActive.value *= 0.96;
+      terrainUniforms.uPointerActive.value *= Math.exp(-2.4 * dt);
       pUniforms.uTime.value = elapsed;
 
-      // Decay liquid trail impulses & scroll shear smoothly
-      scrollVelocity *= 0.9;
+      // Frame-rate-independent decay for scroll velocity & fluid trail impulses
+      scrollVelocity *= Math.exp(-6.5 * dt);
+      const trailDecay = Math.exp(-2.8 * dt);
+      const velDecay = Math.exp(-5.0 * dt);
       for (let i = 0; i < TRAIL_SIZE; i += 1) {
         trail[i].w += dt * 1.45;
-        trail[i].z *= 0.955;
-        trailVel[i].multiplyScalar(0.92);
+        trail[i].z *= trailDecay;
+        trailVel[i].multiplyScalar(velDecay);
       }
 
       postUniforms.uTime.value = elapsed;
@@ -739,21 +750,29 @@ if (canvas) {
         return;
       }
 
-      pointerNdc.x += (pointerNdc.tx - pointerNdc.x) * 0.055;
-      pointerNdc.y += (pointerNdc.ty - pointerNdc.y) * 0.055;
-      smoothScroll += (targetScroll - smoothScroll) * 0.065;
+      const elapsed = clock.getElapsedTime();
+      const dt = Math.min(0.05, Math.max(0.001, elapsed - prevElapsed));
+      prevElapsed = elapsed;
 
-      renderFrame(clock.getElapsedTime(), true);
+      // Frame-rate-independent exponential damping (consistent across 60Hz/120Hz/144Hz)
+      const ptrEase = 1 - Math.exp(-4.5 * dt);
+      const scrollEase = 1 - Math.exp(-5.5 * dt);
+      pointerNdc.x += (pointerNdc.tx - pointerNdc.x) * ptrEase;
+      pointerNdc.y += (pointerNdc.ty - pointerNdc.y) * ptrEase;
+      smoothScroll += (targetScroll - smoothScroll) * scrollEase;
+
+      renderFrame(elapsed, dt, true);
       rafId = window.requestAnimationFrame(tick);
     };
 
     const start = () => {
       if (reducedMotion.matches) {
         applyCamera(0, 1.2);
-        renderFrame(1.2, false);
+        renderFrame(1.2, 0.016, false);
         return;
       }
       if (rafId === null && isTabVisible) {
+        prevElapsed = clock.getElapsedTime();
         rafId = window.requestAnimationFrame(tick);
       }
     };
@@ -761,6 +780,7 @@ if (canvas) {
     window.addEventListener(
       'resize',
       () => {
+        measureMaxScroll();
         const w = window.innerWidth;
         const h = Math.max(1, window.innerHeight);
         camera.aspect = w / h;
@@ -774,7 +794,7 @@ if (canvas) {
         postUniforms.uResolution.value.set(rw, rh);
         postUniforms.uAspect.value = w / h;
         pUniforms.uPixelRatio.value = dpr;
-        if (reducedMotion.matches) renderFrame(1.2, false);
+        if (reducedMotion.matches) renderFrame(1.2, 0.016, false);
       },
       { passive: true }
     );
@@ -795,7 +815,7 @@ if (canvas) {
           window.cancelAnimationFrame(rafId);
           rafId = null;
         }
-        renderFrame(1.2, false);
+        renderFrame(1.2, 0.016, false);
       } else {
         start();
       }
