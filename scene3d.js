@@ -50,6 +50,10 @@ if (canvas) {
       uScroll: { value: 0 },
       uCalm: { value: mode === 'hero' ? 0 : 0.45 },
       uIntensity: { value: mode === 'hero' ? 1.0 : 0.52 },
+      uShiftSlope: { value: new THREE.Color(0x0e3070) },
+      uShiftPrimary: { value: new THREE.Color(0x2183ff) },
+      uShiftIce: { value: new THREE.Color(0x8ed2ff) },
+      uShiftBrass: { value: new THREE.Color(0xd4af6a) },
     };
 
     const terrainMat = new THREE.ShaderMaterial({
@@ -71,28 +75,35 @@ if (canvas) {
         float crestHeight(vec2 p, float t) {
           float waveScale = mix(1.0, 0.52, uCalm);
 
+          // Organic fluid domain warping so ridges flow like liquid metal
+          vec2 q = vec2(
+            sin(p.y * 0.24 + t * 0.36) * 0.85 + cos(p.x * 0.18 - t * 0.22) * 0.55,
+            cos(p.x * 0.22 - t * 0.31) * 0.85 + sin(p.y * 0.2 + t * 0.27) * 0.55
+          ) * waveScale;
+          vec2 wp = p + q * 0.62;
+
           // Twin summit ridges shifted right-of-center for hero balance
-          vec2 peakA = p - vec2(3.6, -1.8);
-          float ridgeA = exp(-dot(peakA, peakA) * 0.042) * 3.85;
+          vec2 peakA = wp - vec2(3.6, -1.8);
+          float ridgeA = exp(-dot(peakA, peakA) * 0.042) * 3.95;
 
-          vec2 peakB = p - vec2(-4.4, -4.8);
-          float ridgeB = exp(-dot(peakB, peakB) * 0.032) * 2.15;
+          vec2 peakB = wp - vec2(-4.4, -4.8);
+          float ridgeB = exp(-dot(peakB, peakB) * 0.032) * 2.25;
 
-          vec2 spine = vec2(p.x * 0.16, p.y * 0.42 + sin(p.x * 0.22 + t * 0.25) * 0.65);
-          float centralRidge = exp(-spine.y * spine.y * 0.35) * 0.95;
+          vec2 spine = vec2(wp.x * 0.16, wp.y * 0.42 + sin(wp.x * 0.22 + t * 0.25) * 0.65);
+          float centralRidge = exp(-spine.y * spine.y * 0.35) * 0.98;
 
           float waves =
-            sin(p.x * 0.42 + t * 0.55) * cos(p.y * 0.38 - t * 0.32) * 0.42 * waveScale +
-            sin(p.x * 0.9 - p.y * 0.65 + t * 0.48) * 0.18 * waveScale +
-            cos((p.x + p.y) * 0.24 - t * 0.22) * 0.36;
+            sin(wp.x * 0.42 + t * 0.55) * cos(wp.y * 0.38 - t * 0.32) * 0.48 * waveScale +
+            sin(wp.x * 0.92 - wp.y * 0.68 + t * 0.52) * 0.22 * waveScale +
+            cos((wp.x + wp.y) * 0.24 - t * 0.24) * 0.38;
 
           // Subtle scroll ripple transformation
-          float scrollMorph = sin(p.x * 0.55 + uScroll * 6.2831) * 0.22 * (1.0 - uCalm * 0.6);
+          float scrollMorph = sin(wp.x * 0.55 + uScroll * 6.2831) * 0.26 * (1.0 - uCalm * 0.55);
 
           // Interactive cursor elevation ripple
           vec2 dP = p - uPointer;
           float pDist = length(dP);
-          float ripple = exp(-pDist * pDist * 0.14) * sin(pDist * 1.9 - t * 3.2) * 0.55 * uPointerActive;
+          float ripple = exp(-pDist * pDist * 0.12) * sin(pDist * 2.1 - t * 3.6) * 0.72 * uPointerActive;
 
           return ridgeA + ridgeB + centralRidge + waves + scrollMorph + ripple;
         }
@@ -113,6 +124,10 @@ if (canvas) {
         uniform float uTime;
         uniform float uIntensity;
         uniform float uScroll;
+        uniform vec3 uShiftSlope;
+        uniform vec3 uShiftPrimary;
+        uniform vec3 uShiftIce;
+        uniform vec3 uShiftBrass;
 
         varying float vHeight;
         varying vec2 vWorldXZ;
@@ -138,10 +153,10 @@ if (canvas) {
           float hNorm = clamp((vHeight + 0.6) / 5.1, 0.0, 1.0);
 
           vec3 valley = vec3(0.015, 0.042, 0.085);
-          vec3 slope  = vec3(0.055, 0.19, 0.44);
-          vec3 cobalt = vec3(0.16, 0.51, 1.0);
-          vec3 ice    = vec3(0.56, 0.83, 1.0);
-          vec3 brass  = vec3(0.83, 0.69, 0.41);
+          vec3 slope  = uShiftSlope;
+          vec3 cobalt = uShiftPrimary;
+          vec3 ice    = uShiftIce;
+          vec3 brass  = uShiftBrass;
 
           // Base terrain surface shading
           vec3 baseCol = mix(valley, slope, smoothstep(0.0, 0.72, hNorm));
@@ -339,6 +354,142 @@ if (canvas) {
     const particles = new THREE.Points(pGeo, pMat);
     world.add(particles);
 
+    // ---------- 4. GPU Liquid Distortion Post-Processing Pass ----------
+    const initDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rtWidth = Math.max(1, Math.floor(window.innerWidth * initDpr));
+    const rtHeight = Math.max(1, Math.floor(window.innerHeight * initDpr));
+
+    const renderTarget = new THREE.WebGLRenderTarget(rtWidth, rtHeight, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+    });
+
+    const postScene = new THREE.Scene();
+    const postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+    // Ring buffer of 6 recent pointer fluid impulses (x, y in UV, strength, age)
+    const TRAIL_SIZE = 6;
+    const trail = Array.from({ length: TRAIL_SIZE }, () => new THREE.Vector4(0.5, 0.5, 0, 10));
+    const trailVel = Array.from({ length: TRAIL_SIZE }, () => new THREE.Vector2(0, 0));
+    let trailHead = 0;
+    let lastTrailUv = { x: 0.5, y: 0.5, time: 0 };
+
+    const postUniforms = {
+      tScene: { value: renderTarget.texture },
+      uResolution: { value: new THREE.Vector2(rtWidth, rtHeight) },
+      uAspect: { value: window.innerWidth / Math.max(1, window.innerHeight) },
+      uTime: { value: 0 },
+      uScrollVel: { value: 0 },
+      uLiquidStrength: { value: mode === 'hero' ? 1.0 : 0.65 },
+      uTrail: { value: trail },
+      uTrailVel: { value: trailVel },
+      uShiftPrimary: { value: new THREE.Color(0x2183ff) },
+      uShiftBrass: { value: new THREE.Color(0xd4af6a) },
+    };
+
+    const postMat = new THREE.ShaderMaterial({
+      uniforms: postUniforms,
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tScene;
+        uniform vec2 uResolution;
+        uniform float uAspect;
+        uniform float uTime;
+        uniform float uScrollVel;
+        uniform float uLiquidStrength;
+        uniform vec4 uTrail[6];
+        uniform vec2 uTrailVel[6];
+        uniform vec3 uShiftPrimary;
+        uniform vec3 uShiftBrass;
+
+        varying vec2 vUv;
+
+        // Smooth ambient fluid displacement field
+        vec2 liquidFlow(vec2 uv, float t) {
+          vec2 p = uv * vec2(uAspect, 1.0);
+          float w1 = sin(p.y * 5.2 + t * 0.72 + cos(p.x * 4.1 - t * 0.45));
+          float w2 = cos(p.x * 4.6 - t * 0.64 + sin(p.y * 5.8 + t * 0.51));
+          return vec2(w1, w2) * 0.0028;
+        }
+
+        void main() {
+          vec2 uv = vUv;
+          vec2 offset = vec2(0.0);
+          float energy = 0.0;
+
+          if (uLiquidStrength > 0.001) {
+            // Subtle breathing liquid refraction across the 3D scene
+            offset += liquidFlow(uv, uTime) * uLiquidStrength;
+
+            // Scroll-velocity shear wave impulse
+            float sWave = sin(uv.y * 14.0 - uTime * 7.0) * uScrollVel;
+            offset.x += sWave * 0.012 * uLiquidStrength;
+            energy += abs(uScrollVel) * 0.45;
+
+            // Cursor fluid wake trail (swirl + radial ripple + directional drag)
+            for (int i = 0; i < 6; i++) {
+              vec4 node = uTrail[i];
+              float strength = node.z;
+              if (strength <= 0.001) continue;
+
+              vec2 diff = uv - node.xy;
+              vec2 aspectDiff = vec2(diff.x * uAspect, diff.y);
+              float dist = length(aspectDiff);
+              float age = node.w;
+
+              // Expanding liquid ring + Gaussian wake envelope
+              float radius = 0.04 + age * 0.22;
+              float ring = exp(-pow((dist - radius) * 11.5, 2.0));
+              float core = exp(-dist * dist * 16.0);
+              float wave = sin(dist * 34.0 - age * 14.0);
+
+              vec2 dir = dist > 0.0001 ? aspectDiff / dist : vec2(0.0);
+              vec2 pull = uTrailVel[i] * core * 0.85;
+              vec2 ripple = dir * (wave * ring * 0.016 + core * 0.008);
+
+              float contrib = strength * uLiquidStrength;
+              offset += (ripple + pull) * contrib;
+              energy += (ring * 0.8 + core) * contrib;
+            }
+          }
+
+          // Clamp distortion safely to keep edges clean
+          offset = clamp(offset, vec2(-0.045), vec2(0.045));
+          vec2 sampleUv = clamp(uv + offset, vec2(0.001), vec2(0.999));
+
+          // Velocity-coupled chromatic refraction split (subtle prism edge)
+          float chroma = (0.0008 + min(energy, 1.5) * 0.0042) * uLiquidStrength;
+          vec2 chromaDir = length(offset) > 0.0001 ? normalize(offset) : vec2(1.0, 0.35);
+
+          float r = texture2D(tScene, clamp(sampleUv + chromaDir * chroma, vec2(0.001), vec2(0.999))).r;
+          float g = texture2D(tScene, sampleUv).g;
+          float b = texture2D(tScene, clamp(sampleUv - chromaDir * chroma * 1.15, vec2(0.001), vec2(0.999))).b;
+          float a = texture2D(tScene, sampleUv).a;
+
+          vec3 col = vec3(r, g, b);
+
+          // Delicate specular liquid sheen along ripple crests
+          float sheen = clamp(energy * 0.14, 0.0, 0.22) * uLiquidStrength;
+          vec3 tint = mix(uShiftPrimary, uShiftBrass, smoothstep(0.42, 0.95, uv.x));
+          col += tint * sheen * (0.4 + length(offset) * 18.0);
+
+          gl_FragColor = vec4(col, a);
+        }
+      `,
+    });
+
+    const postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat);
+    postScene.add(postQuad);
+
     // ---------- Pointer & Scroll State ----------
     const pointerNdc = { x: 0, y: 0, tx: 0, ty: 0 };
     const raycaster = new THREE.Raycaster();
@@ -347,12 +498,19 @@ if (canvas) {
 
     let targetScroll = 0;
     let smoothScroll = 0;
+    let prevScrollY = window.scrollY;
+    let scrollVelocity = 0;
     let isTabVisible = !document.hidden;
     let rafId = null;
 
     const updateScrollTarget = () => {
+      const currentY = window.scrollY;
+      const dy = currentY - prevScrollY;
+      prevScrollY = currentY;
+      scrollVelocity = THREE.MathUtils.clamp(scrollVelocity + dy * 0.0018, -1.0, 1.0);
+
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      targetScroll = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      targetScroll = Math.min(1, Math.max(0, currentY / maxScroll));
     };
 
     window.addEventListener('scroll', updateScrollTarget, { passive: true });
@@ -361,8 +519,26 @@ if (canvas) {
     window.addEventListener(
       'pointermove',
       (e) => {
-        pointerNdc.tx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
-        pointerNdc.ty = -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1;
+        const w = Math.max(1, window.innerWidth);
+        const h = Math.max(1, window.innerHeight);
+        const uvX = e.clientX / w;
+        const uvY = 1.0 - e.clientY / h;
+
+        pointerNdc.tx = uvX * 2 - 1;
+        pointerNdc.ty = uvY * 2 - 1;
+
+        // Feed liquid distortion impulse trail when pointer moves
+        const now = performance.now();
+        const vx = THREE.MathUtils.clamp(uvX - lastTrailUv.x, -0.06, 0.06);
+        const vy = THREE.MathUtils.clamp(uvY - lastTrailUv.y, -0.06, 0.06);
+        const moveDist = Math.hypot(vx, vy);
+
+        if (moveDist > 0.004 && now - lastTrailUv.time > 34) {
+          trail[trailHead].set(uvX, uvY, Math.min(1.0, 0.38 + moveDist * 14.0), 0.0);
+          trailVel[trailHead].set(vx * 1.4, vy * 1.4);
+          trailHead = (trailHead + 1) % TRAIL_SIZE;
+          lastTrailUv = { x: uvX, y: uvY, time: now };
+        }
 
         raycaster.setFromCamera(new THREE.Vector2(pointerNdc.tx, pointerNdc.ty), camera);
         if (raycaster.ray.intersectPlane(hitPlane, hitPoint)) {
@@ -447,13 +623,95 @@ if (canvas) {
       }
     };
 
-    const clock = new THREE.Clock();
+    // Synchronized color-shift stops (Cobalt -> Arctic Cyan -> Royal Indigo -> Champagne Horizon)
+    const paletteStops = [
+      {
+        slope: new THREE.Color(0x0e3070),
+        primary: new THREE.Color(0x2183ff),
+        ice: new THREE.Color(0x8ed2ff),
+        brass: new THREE.Color(0xd4af6a),
+      },
+      {
+        slope: new THREE.Color(0x083e57),
+        primary: new THREE.Color(0x0ea5d8),
+        ice: new THREE.Color(0x72ecff),
+        brass: new THREE.Color(0xe2d2a8),
+      },
+      {
+        slope: new THREE.Color(0x26246d),
+        primary: new THREE.Color(0x6366f1),
+        ice: new THREE.Color(0xb0b8ff),
+        brass: new THREE.Color(0xdfa778),
+      },
+      {
+        slope: new THREE.Color(0x0e3070),
+        primary: new THREE.Color(0x2183ff),
+        ice: new THREE.Color(0x8ed2ff),
+        brass: new THREE.Color(0xd4af6a),
+      },
+    ];
 
-    const renderFrame = (elapsed) => {
+    const cSlope = new THREE.Color();
+    const cPrimary = new THREE.Color();
+    const cIce = new THREE.Color();
+    const cBrass = new THREE.Color();
+
+    const applyColorShift = (elapsed) => {
+      const cycle = ((smoothScroll * 1.85 + elapsed * 0.045) % 1 + 1) % 1;
+      const seg = cycle * (paletteStops.length - 1);
+      const idx = Math.min(paletteStops.length - 2, Math.floor(seg));
+      const f = seg - idx;
+      const ease = f * f * (3 - 2 * f);
+
+      const a = paletteStops[idx];
+      const b = paletteStops[idx + 1];
+
+      cSlope.lerpColors(a.slope, b.slope, ease);
+      cPrimary.lerpColors(a.primary, b.primary, ease);
+      cIce.lerpColors(a.ice, b.ice, ease);
+      cBrass.lerpColors(a.brass, b.brass, ease);
+
+      terrainUniforms.uShiftSlope.value.copy(cSlope);
+      terrainUniforms.uShiftPrimary.value.copy(cPrimary);
+      terrainUniforms.uShiftIce.value.copy(cIce);
+      terrainUniforms.uShiftBrass.value.copy(cBrass);
+      postUniforms.uShiftPrimary.value.copy(cPrimary);
+      postUniforms.uShiftBrass.value.copy(cBrass);
+      coreMat.color.copy(cBrass);
+
+      for (let i = 0; i < strataRings.length; i += 1) {
+        const ring = strataRings[i];
+        const t = i / Math.max(1, strataRings.length - 1);
+        const isBrass = i === strataRings.length - 2 || i === strataRings.length - 1;
+        ring.material.color.copy(isBrass ? cBrass : t > 0.45 ? cIce : cPrimary);
+      }
+    };
+
+    const clock = new THREE.Clock();
+    let prevElapsed = 0;
+
+    const renderFrame = (elapsed, useLiquid = true) => {
+      const dt = Math.min(0.05, Math.max(0, elapsed - prevElapsed));
+      prevElapsed = elapsed;
+
+      applyColorShift(elapsed);
+
       terrainUniforms.uTime.value = elapsed;
       terrainUniforms.uScroll.value = smoothScroll;
       terrainUniforms.uPointerActive.value *= 0.96;
       pUniforms.uTime.value = elapsed;
+
+      // Decay liquid trail impulses & scroll shear smoothly
+      scrollVelocity *= 0.9;
+      for (let i = 0; i < TRAIL_SIZE; i += 1) {
+        trail[i].w += dt * 1.45;
+        trail[i].z *= 0.955;
+        trailVel[i].multiplyScalar(0.92);
+      }
+
+      postUniforms.uTime.value = elapsed;
+      postUniforms.uScrollVel.value = scrollVelocity;
+      postUniforms.uLiquidStrength.value = useLiquid ? (mode === 'hero' ? 1.0 : 0.65) : 0.0;
 
       for (const ring of strataRings) {
         ring.rotation.y = elapsed * ring.userData.speed * ring.userData.dir;
@@ -467,7 +725,12 @@ if (canvas) {
       coreMesh.rotation.x = elapsed * 0.24;
 
       applyCamera(smoothScroll, elapsed);
+
+      // Render 3D scene -> offscreen target -> liquid distortion pass to screen
+      renderer.setRenderTarget(renderTarget);
       renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      renderer.render(postScene, postCamera);
     };
 
     const tick = () => {
@@ -480,14 +743,14 @@ if (canvas) {
       pointerNdc.y += (pointerNdc.ty - pointerNdc.y) * 0.055;
       smoothScroll += (targetScroll - smoothScroll) * 0.065;
 
-      renderFrame(clock.getElapsedTime());
+      renderFrame(clock.getElapsedTime(), true);
       rafId = window.requestAnimationFrame(tick);
     };
 
     const start = () => {
       if (reducedMotion.matches) {
         applyCamera(0, 1.2);
-        renderFrame(1.2);
+        renderFrame(1.2, false);
         return;
       }
       if (rafId === null && isTabVisible) {
@@ -505,8 +768,13 @@ if (canvas) {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         renderer.setPixelRatio(dpr);
         renderer.setSize(w, h, false);
+        const rw = Math.max(1, Math.floor(w * dpr));
+        const rh = Math.max(1, Math.floor(h * dpr));
+        renderTarget.setSize(rw, rh);
+        postUniforms.uResolution.value.set(rw, rh);
+        postUniforms.uAspect.value = w / h;
         pUniforms.uPixelRatio.value = dpr;
-        if (reducedMotion.matches) renderFrame(1.2);
+        if (reducedMotion.matches) renderFrame(1.2, false);
       },
       { passive: true }
     );
@@ -527,7 +795,7 @@ if (canvas) {
           window.cancelAnimationFrame(rafId);
           rafId = null;
         }
-        renderFrame(1.2);
+        renderFrame(1.2, false);
       } else {
         start();
       }
