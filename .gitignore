@@ -1,0 +1,14 @@
+# Internal / draft source files (kept locally, not deployed)
+prd.txt.docx
+Digital_Crest_Privacy_Policy.md
+Digital_Crest_Terms_Conditions.md
+WhatsApp Image 2026-06-14 at 11.38.51 PM.jpeg
+
+# OS / editor / local tooling
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+node_modules/
+.vscode/
+.idea/
