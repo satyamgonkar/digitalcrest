@@ -1,34 +1,177 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" fill="none">
   <defs>
-    <radialGradient id="glow" cx="76%" cy="38%" r="55%">
-      <stop offset="0%" stop-color="#1A6BFF" stop-opacity="0.34"/>
-      <stop offset="55%" stop-color="#092452" stop-opacity="0.14"/>
+    <radialGradient id="ambientGlow" cx="76%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#2176FF" stop-opacity="0.34"/>
+      <stop offset="46%" stop-color="#0B2E66" stop-opacity="0.16"/>
       <stop offset="100%" stop-color="#030912" stop-opacity="0"/>
     </radialGradient>
+    <radialGradient id="crestBrassGlow" cx="84%" cy="28%" r="26%">
+      <stop offset="0%" stop-color="#D4AF6A" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#030912" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="archGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1A58C8"/>
+      <stop offset="52%" stop-color="#53A8FF"/>
+      <stop offset="100%" stop-color="#8ED2FF"/>
+    </linearGradient>
+    <linearGradient id="peakGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#071936" stop-opacity="0.96"/>
+      <stop offset="65%" stop-color="#0E3068" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#1B4D96" stop-opacity="0.88"/>
+    </linearGradient>
+    <linearGradient id="arrowFill" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0B2B5C"/>
+      <stop offset="55%" stop-color="#1B6BE6"/>
+      <stop offset="100%" stop-color="#53A8FF"/>
+    </linearGradient>
+    <linearGradient id="arrowEdge" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8ED2FF"/>
+      <stop offset="62%" stop-color="#D4AF6A"/>
+      <stop offset="100%" stop-color="#F5DFB0"/>
+    </linearGradient>
+    <linearGradient id="brassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D7A1"/>
+      <stop offset="55%" stop-color="#D4AF6A"/>
+      <stop offset="100%" stop-color="#9A7638"/>
+    </linearGradient>
+    <linearGradient id="horizonFade" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8ED2FF" stop-opacity="0"/>
+      <stop offset="48%" stop-color="#8ED2FF" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#D4AF6A" stop-opacity="0.2"/>
+    </linearGradient>
   </defs>
+
+  <!-- Deep abyss canvas -->
   <rect width="1200" height="630" fill="#030912"/>
-  <rect width="1200" height="630" fill="url(#glow)"/>
-  <g stroke-linecap="round" fill="none">
-    <ellipse cx="905" cy="365" rx="225" ry="62" stroke="#1D75FF" stroke-width="1.4" opacity="0.35"/>
-    <ellipse cx="905" cy="322" rx="195" ry="54" stroke="#2B89FF" stroke-width="1.4" opacity="0.44"/>
-    <ellipse cx="905" cy="279" rx="164" ry="45" stroke="#53ADFF" stroke-width="1.5" opacity="0.54"/>
-    <ellipse cx="905" cy="236" rx="132" ry="37" stroke="#8ED2FF" stroke-width="1.5" opacity="0.62"/>
-    <ellipse cx="905" cy="196" rx="98" ry="28" stroke="#D4AF6A" stroke-width="2" opacity="0.78"/>
-    <ellipse cx="905" cy="162" rx="64" ry="18" stroke="#D4AF6A" stroke-width="2.2" opacity="0.9"/>
-    <path d="M440 640C590 560 690 420 845 360C980 308 1090 340 1240 270" stroke="#2183FF" stroke-width="1.4" opacity="0.28"/>
-    <path d="M490 640C630 550 720 400 870 335C1000 278 1110 310 1240 232" stroke="#53ADFF" stroke-width="1.4" opacity="0.34"/>
-    <path d="M540 640C670 538 755 376 900 308C1025 250 1125 278 1240 194" stroke="#D4AF6A" stroke-width="1.8" opacity="0.48"/>
+  <rect width="1200" height="630" fill="url(#ambientGlow)"/>
+  <rect width="1200" height="630" fill="url(#crestBrassGlow)"/>
+
+  <!-- Subtle architectural perspective floor grid -->
+  <g stroke="#53A8FF" stroke-opacity="0.09" stroke-width="1">
+    <line x1="0" y1="520" x2="1200" y2="520"/>
+    <line x1="0" y1="556" x2="1200" y2="556"/>
+    <line x1="0" y1="598" x2="1200" y2="598"/>
+    <line x1="480" y1="490" x2="160" y2="630"/>
+    <line x1="640" y1="490" x2="430" y2="630"/>
+    <line x1="790" y1="490" x2="700" y2="630"/>
+    <line x1="920" y1="490" x2="965" y2="630"/>
+    <line x1="1040" y1="490" x2="1220" y2="630"/>
   </g>
-  <g transform="translate(88 86)">
-    <rect width="48" height="48" rx="11" fill="#071528" stroke="#8ED2FF" stroke-opacity="0.28"/>
-    <path d="M9 34C15 32 19 23 25 17C30 12 34 21 39 18" stroke="#2183FF" stroke-width="2.2" stroke-linecap="round"/>
-    <path d="M9 27C15 25 20 16 26 12C31 8 35 15 39 13" stroke="#D4AF6A" stroke-width="2.4" stroke-linecap="round"/>
+
+  <!-- Quiet outer editorial frame -->
+  <rect x="34" y="34" width="1132" height="562" rx="14" stroke="#8ED2FF" stroke-opacity="0.14" stroke-width="1"/>
+
+  <!-- 3D Extruded Digital Crest Logo Sculpture (Right Focal Piece) -->
+  <g transform="translate(895 316)">
+    <!-- Back orbital telemetry rings (exact concentric center at 0, 0) -->
+    <circle cx="0" cy="0" r="222" stroke="#2176FF" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="4 10"/>
+    <circle cx="0" cy="0" r="202" stroke="#8ED2FF" stroke-opacity="0.13" stroke-width="1"/>
+    <ellipse cx="0" cy="142" rx="226" ry="26" stroke="url(#horizonFade)" stroke-width="1"/>
+
+    <!-- Depth-offset shadow mountain wireframe (implies 3D extrusion) -->
+    <g transform="translate(18 -12)" opacity="0.28" stroke="#53A8FF" stroke-width="1.2" fill="none" stroke-linejoin="round">
+      <path d="M-160 54 L-84 -62 L-50 -21 L-3 -128 L46 -32"/>
+      <path d="M52 54 L76 -42 L152 54"/>
+    </g>
+
+    <!-- Outer circular crest arch (concentric around 0, 0; R=188) -->
+    <path d="M-180 54 A188 188 0 1 1 180 54" stroke="url(#archGrad)" stroke-width="11" stroke-linecap="round"/>
+    <path d="M-180 54 A188 188 0 1 1 180 54" stroke="#8ED2FF" stroke-opacity="0.45" stroke-width="1.4" stroke-linecap="round"/>
+
+    <!-- Baseline horizon rail -->
+    <line x1="-194" y1="54" x2="194" y2="54" stroke="#8ED2FF" stroke-opacity="0.42" stroke-width="1.8"/>
+    <circle cx="-194" cy="54" r="3" fill="#8ED2FF"/>
+    <circle cx="194" cy="54" r="3" fill="#D4AF6A"/>
+
+    <!-- Lower shield chevron V-arc -->
+    <path d="M-126 106 Q0 198 126 106" stroke="url(#archGrad)" stroke-width="10" stroke-linecap="round"/>
+    <path d="M-126 106 Q0 198 126 106" stroke="#D4AF6A" stroke-opacity="0.72" stroke-width="1.6" stroke-linecap="round"/>
+
+    <!-- Twin Mountain Peaks -->
+    <path d="M-162 54 L-86 -64 L-51 -20 L-3 -130 L50 -28 L10 54 Z" fill="url(#peakGrad)" stroke="#8ED2FF" stroke-opacity="0.65" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Right circuit mountain shoulder -->
+    <path d="M50 54 L78 -44 L154 54 Z" fill="url(#peakGrad)" stroke="#53A8FF" stroke-opacity="0.58" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- Brass summit facet glint (matches logo crest triangle) -->
+    <polygon points="-3,-122 30,-52 4,-66" fill="url(#brassGrad)" opacity="0.92"/>
+    <polygon points="56,54 78,24 94,54" fill="url(#brassGrad)" opacity="0.82"/>
+
+    <!-- Neural network lattice on left peaks -->
+    <g stroke="#8ED2FF" stroke-opacity="0.58" stroke-width="1.2">
+      <line x1="-132" y1="30" x2="-96" y2="-18"/>
+      <line x1="-132" y1="30" x2="-74" y2="10"/>
+      <line x1="-96" y1="-18" x2="-60" y2="-8"/>
+      <line x1="-96" y1="-18" x2="-74" y2="10"/>
+      <line x1="-60" y1="-8" x2="-26" y2="-66"/>
+      <line x1="-42" y1="-44" x2="-8" y2="-88"/>
+      <line x1="-26" y1="-66" x2="-8" y2="-88"/>
+      <line x1="-8" y1="-88" x2="18" y2="-46"/>
+    </g>
+    <g fill="#8ED2FF">
+      <circle cx="-132" cy="30" r="3.2"/>
+      <circle cx="-96" cy="-18" r="3.6"/>
+      <circle cx="-74" cy="10" r="2.8"/>
+      <circle cx="-60" cy="-8" r="2.8"/>
+      <circle cx="-26" cy="-66" r="3.4"/>
+      <circle cx="-8" cy="-88" r="4" fill="#F5F8FC"/>
+    </g>
+
+    <!-- Brass PCB circuit traces on right mountain slope -->
+    <g stroke="#D4AF6A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M68 -10 L92 18 L92 38"/>
+      <path d="M78 -26 L108 12 L108 42"/>
+      <path d="M90 -18 L128 30"/>
+    </g>
+    <g fill="#030912" stroke="#D4AF6A" stroke-width="2">
+      <circle cx="92" cy="38" r="3.5"/>
+      <circle cx="108" cy="42" r="3.5"/>
+      <circle cx="128" cy="30" r="3.5"/>
+    </g>
+
+    <!-- Central DC monogram nestled below zigzag notch -->
+    <g stroke="#F5F8FC" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.95">
+      <path d="M-44 50 L-44 4 C-14 4 -10 50 -44 50"/>
+      <path d="M38 14 A23 23 0 1 0 38 40"/>
+    </g>
+
+    <!-- Hero 3D Diagonal Growth Arrow (matching extrusion shadow + primary face) -->
+    <path d="M-128 54 L-12 -52 L19 -20 L108 -106 L80 -132 L172 -164 L138 -72 L114 -96 L19 14 L-12 -18 L-92 54 Z"
+          transform="translate(9 8)" fill="#02060D" opacity="0.72"/>
+    <path d="M-128 54 L-12 -52 L19 -20 L108 -106 L80 -132 L172 -164 L138 -72 L114 -96 L19 14 L-12 -18 L-92 54 Z"
+          fill="url(#arrowFill)" stroke="url(#arrowEdge)" stroke-width="2.4" stroke-linejoin="round"/>
+
+    <!-- Internal split circuit lines inside growth arrow -->
+    <path d="M-98 44 L-12 -36 L19 -5 L116 -100" stroke="#8ED2FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M-84 48 L-10 -22 L19 4 L128 -104" stroke="#D4AF6A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <circle cx="-54" cy="4" r="3.4" fill="#8ED2FF"/>
+    <circle cx="58" cy="-42" r="3.6" fill="#D4AF6A"/>
+    <circle cx="88" cy="-70" r="3.4" fill="#F5F8FC"/>
+    <polygon points="150,-144 134,-138 144,-128" fill="#F0D7A1"/>
+
+    <!-- Floating signal embers around crest -->
+    <circle cx="-186" cy="-118" r="2.5" fill="#8ED2FF" opacity="0.75"/>
+    <circle cx="196" cy="-94" r="3" fill="#D4AF6A" opacity="0.88"/>
+    <circle cx="-142" cy="-166" r="2" fill="#F5F8FC" opacity="0.55"/>
+    <circle cx="212" cy="18" r="2.2" fill="#8ED2FF" opacity="0.6"/>
   </g>
-  <text x="154" y="120" fill="#F5F8FC" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="28" font-weight="600" letter-spacing="-0.02em">Digital Crest</text>
-  <text x="88" y="294" fill="#F5F8FC" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="78" font-weight="700" letter-spacing="-0.04em">Automate</text>
-  <text x="88" y="378" fill="#F5F8FC" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="78" font-weight="700" letter-spacing="-0.04em">Everything</text>
-  <text x="88" y="462" fill="#8ED2FF" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="78" font-weight="700" letter-spacing="-0.04em">Repetitive.</text>
-  <line x1="88" y1="532" x2="1112" y2="532" stroke="#8ED2FF" stroke-opacity="0.18" stroke-width="1"/>
-  <text x="88" y="574" fill="#A7BDD4" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22">AI Agents and Workflow Automation — Mumbai, India</text>
-  <text x="1112" y="574" fill="#D4AF6A" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" text-anchor="end">digitalcrest.cloud</text>
+
+  <!-- Left Brand Lockup & Headline -->
+  <g transform="translate(84 94)">
+    <rect width="46" height="46" rx="10" fill="#07162B" stroke="#8ED2FF" stroke-opacity="0.32"/>
+    <path d="M10 34 A13 13 0 0 1 36 34" stroke="#53A8FF" stroke-width="2" stroke-linecap="round"/>
+    <path d="M13 33 L20 22 L24 27 L31 14" stroke="#D4AF6A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="31" cy="14" r="2" fill="#F0D7A1"/>
+  </g>
+  <text x="148" y="126" fill="#F5F8FC" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="27" font-weight="700" letter-spacing="-0.03em">Digital Crest</text>
+
+  <text x="84" y="278" fill="#F5F8FC" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="72" font-weight="700" letter-spacing="-0.044em">Automate</text>
+  <text x="84" y="354" fill="#F5F8FC" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="72" font-weight="700" letter-spacing="-0.044em">Everything</text>
+  <text x="84" y="430" fill="#F5F8FC" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="72" font-weight="700" letter-spacing="-0.044em">Repetitive.</text>
+
+  <line x1="84" y1="468" x2="210" y2="468" stroke="#D4AF6A" stroke-width="2"/>
+  <text x="84" y="508" fill="#A7BDD4" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="500">AI agents and workflow automation</text>
+
+  <line x1="84" y1="546" x2="620" y2="546" stroke="#8ED2FF" stroke-opacity="0.18" stroke-width="1"/>
+  <text x="84" y="576" fill="#7993AD" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="18">Mumbai, India</text>
+  <text x="620" y="576" fill="#D4AF6A" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="18" font-weight="600" text-anchor="end">digitalcrest.cloud</text>
 </svg>
